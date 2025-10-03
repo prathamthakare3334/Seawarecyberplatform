@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Seaware — Cyber Awareness & Prevention Platform </title>
+<style>
+:root{
+  --bg:#f4f7fb; --card:#fff; --accent:#0b79d0; --muted:#6b7280;
+  --good:#2f855a; --warn:#f59e0b; --bad:#e53e3e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter, Arial, sans-serif;background:var(--bg);color:#111;line-height:1.4}
+header{background:linear-gradient(90deg,var(--accent),#0670b8);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 10px rgba(11,121,208,0.14)}
+.brand{font-weight:800;font-size:18px}
+.header-actions{display:flex;gap:8px;align-items:center}
+.btn{cursor:pointer;border:0;padding:8px 12px;border-radius:8px;background:#fff;color:var(--accent);font-weight:600}
+.container{max-width:1200px;margin:16px auto;display:grid;grid-template-columns:260px 1fr 320px;gap:14px;padding:0 12px}
+.card{background:var(--card);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(15,23,42,0.06);margin-bottom:12px}
+.left-col .card{position:sticky;top:84px}
+input[type="text"], textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #d6d8dd;background:#fff}
+.attack-list,.owasp-list,.helpList,.notes{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;padding-top:6px}
+.item,.owasp-item,.helpItem{padding:8px;border-radius:8px;border:1px solid #eee;background:#fff;cursor:pointer}
+.item:hover,.owasp-item:hover,.helpItem:hover{background:#eef7ff}
+.selected{background:#e6f3ff;border-color:#bfe1ff}
+.badge{padding:4px 8px;border-radius:999px;font-size:12px;display:inline-block}
+.risk-high{background:var(--bad);color:#fff}
+.risk-med{background:var(--warn);color:#111}
+.risk-low{background:var(--good);color:#fff}
+.flip{perspective:900px}
+.card-face{transition:transform .5s;transform-style:preserve-3d;position:relative;min-height:140px;border-radius:8px}
+.front,.back{backface-visibility:hidden;position:absolute;inset:0;padding:12px;border-radius:8px}
+.back{transform:rotateY(180deg)}
+.flip:hover .card-face{transform:rotateY(180deg)}
+.sim{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+.small{padding:6px 8px;font-size:13px;border-radius:8px}
+.resultbar{height:14px;background:#eee;border-radius:8px;overflow:hidden;margin-top:10px}
+.resultfill{height:100%;width:0%;background:linear-gradient(90deg,var(--warn),var(--good));transition:width .6s}
+.portal-card{margin-top:12px;padding:12px;background:#fff7df;border-radius:8px;border:1px solid #f3d27a}
+.tip{padding:8px;border-radius:8px;background:#fbfcff;border:1px solid #eef3ff;margin-bottom:6px}
+.footer-note{font-size:13px;color:var(--muted);margin-top:8px}
+.dark{background:#0f1724;color:#e6eef8}
+.dark .card{background:#111827;color:#e6eef8}
+.dark input, .dark textarea{background:#1f2937;color:#e6eef8;border:1px solid #374151}
+@media(max-width:1000px){
+  .container{grid-template-columns:1fr;padding-bottom:60px}
+  .left-col .card{position:relative;top:0}
+  header{flex-direction:column;align-items:flex-start;gap:10px}
+}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="brand">Seaware — Cyber Awareness & Prevention Platform</div>
+    <div style="font-size:13px;color:rgba(255,255,255,0.92)">Learn • Test • Report                   >> made by Prathamesh_thakare & Prathamesh_pagade</div>
+  </div>
+  <div class="header-actions">
+    <button id="themeBtn" class="btn">Dark</button>
+    <button id="openQuiz" class="btn">Quiz</button>
+    <button id="feedbackBtn" class="btn">Feedback</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- LEFT -->
+  <div class="left-col">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Attacks</strong>
+        <small class="footer-note">Search or pick one</small>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <input type="text" id="search" placeholder="Search attacks...">
+        <button id="clearSearch" class="small">X</button>
+      </div>
+      <div class="attack-list" id="attackList" style="margin-top:10px" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>OWASP Top 10</strong>
+        <small class="footer-note">Click to expand</small>
+      </div>
+      <div class="owasp-list" id="owaspList" style="margin-top:8px"></div>
+      <div id="owaspDetail" style="margin-top:8px;color:var(--muted)"></div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <main>
+    <div class="card">
+      <h2 id="title">Select an attack</h2>
+      <div id="risk" style="margin-top:6px"></div>
+      <p id="how" style="margin-top:12px;color:var(--muted)"></p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div class="flip card" style="padding:0">
+          <div class="card-face">
+            <div class="front" style="padding:12px">
+              <h4 style="margin-bottom:6px">Prevention</h4>
+              <ul id="preventList" style="padding-left:18px;color:var(--muted)"></ul>
+            </div>
+            <div class="back" style="padding:12px">
+              <h4 style="margin-bottom:6px">Example</h4>
+              <div id="example" style="color:var(--muted)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Quick Actions</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button id="simulate" class="sim">Simulate</button>
+            <button id="saveNote" class="sim">Save Note</button>
+            <button id="reportNow" class="small">Report Incident</button>
+          </div>
+          <div id="simulation" class="card" style="display:none;margin-top:12px;padding:10px;background:#f8fbff;border:1px solid #dfeeff"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="preventionCard">
+      <h3>Basic Prevention Tips</h3>
+      <div id="preventionTips" style="margin-top:8px">
+        <!-- tips injected by JS -->
+      </div>
+      <div class="footer-note">Use these as a short checklist for everyday cyber-hygiene.</div>
+    </div>
+  </main>
+
+  <!-- RIGHT -->
+  <aside>
+    <div class="card" id="quizCard" style="display:none">
+      <h4>Quiz</h4>
+      <div id="quiz-container">
+        <p id="quiz-question" style="font-weight:600"></p>
+        <div id="quiz-options" style="margin-top:8px"></div>
+      </div>
+      <div style="margin-top:10px">
+        <button id="closeQuiz" class="small">Close</button>
+      </div>
+      <div class="resultbar" style="margin-top:10px"><div id="resultFill" class="resultfill"></div></div>
+      <div id="scoreText" style="margin-top:8px;color:var(--muted)"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h4>Help / User Questions</h4>
+      <textarea id="helpInput" placeholder="Ask any cyber-related question" rows="3" style="margin-top:8px"></textarea>
+      <button id="submitHelp" class="sim" style="margin-top:8px">Submit</button>
+      <div class="helpList" id="helpList" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h4>Notes</h4>
+      <div class="notes" id="notesArea" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card portal-card" style="margin-top:12px">
+      <h4>Report Cybercrime</h4>
+      <p>For official complaints, visit the National Cybercrime Reporting Portal:</p>
+      <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">https://cybercrime.gov.in/</a>
+      <p style="margin-top:8px;"><b>📞 National Cybercrime Helpline:</b> 1930</p>
+      <div class="footer-note" style="margin-top:8px">Caption: You can report cyber-related complaints through this government website.</div>
+    </div>
+  </aside>
+</div>
+
+<!-- FOOTER -->
+<footer style="background:var(--accent);color:#fff;text-align:center;padding:12px;margin:16px;border-radius:8px;max-width:1200px;margin-left:auto;margin-right:auto">
+  <p style="margin:0">📞 National Cybercrime Helpline: <b>1930</b> | 🌐 <a href="https://cybercrime.gov.in/" target="_blank" style="color:#fff;text-decoration:underline">Report Online</a></p>
+</footer>
+
+<script>
+/* ---------- Data: 8 attacks ---------- */
+const attacks = [
+  {id:'phishing',name:'Phishing',risk:'High',how:'Fake emails/messages designed to trick users into giving credentials or clicking malicious links. Often impersonates trusted organizations.',prevention:['Verify sender address','Hover links before clicking','Enable 2FA','Never share OTP/passwords'],example:'Email pretending to be from your bank asking to verify login details.'},
+  {id:'sql_injection',name:'SQL Injection',risk:'High',how:'Attacker inserts malicious SQL into input fields to read/modify database data.',prevention:['Use parameterized queries','Validate and sanitize inputs','Limit DB privileges'],example:'Login form vulnerable to \" OR 1=1 -- bypass.'},
+  {id:'xss',name:'Cross-Site Scripting (XSS)',risk:'High',how:'Attacker injects malicious scripts into web pages viewed by other users, stealing cookies or session tokens.',prevention:['Escape outputs','Use Content Security Policy (CSP)','Validate inputs'],example:'Comment box that stores malicious script which runs for other users.'},
+  {id:'dos',name:'Denial of Service (DoS)',risk:'Medium',how:'Attack floods a service with traffic causing slowdown or outage.',prevention:['Rate limiting','Use CDNs','Autoscaling & firewalls'],example:'Bot sends huge traffic to a website, making it inaccessible.'},
+  {id:'mitm',name:'Man-in-the-Middle (MITM)',risk:'High',how:'Attacker intercepts communication between user and service to eavesdrop or change data, often on public Wi-Fi.',prevention:['Always use HTTPS/TLS','Avoid open Wi-Fi or use VPN','Check certificate warnings'],example:'Attacker on public Wi-Fi intercepts login credentials.'},
+  {id:'ransomware',name:'Ransomware',risk:'High',how:'Malware encrypts files and demands ransom for decryption. Usually spreads via malicious attachments or compromised downloads.',prevention:['Keep offline backups','Keep software updated','Do not open suspicious attachments'],example:'Files encrypted after opening a malicious invoice attachment.'},
+  {id:'password_cracking',name:'Password Cracking',risk:'Medium',how:'Automated tools try many possible passwords to gain access.',prevention:['Use long & unique passwords','Enable account lockout & 2FA','Use password managers'],example:'Attacker using a list of common passwords to access an account.'},
+  {id:'zero_day',name:'Zero-Day Exploit',risk:'High',how:'Attacker exploits unknown vulnerabilities before vendor releases a patch.',prevention:['Keep systems updated','Use intrusion detection','Apply defense-in-depth'],example:'Unknown browser flaw exploited to run code on victim machine.'}
+];
+
+/* ---------- OWASP Top 10 ---------- */
+const owasp = [
+  {id:'a1',title:'A01: Broken Access Control',desc:'Users can act outside their intended permissions.',prevention:'Implement proper server-side access checks'},
+  {id:'a2',title:'A02: Cryptographic Failures',desc:'Sensitive data not protected properly.',prevention:'Use strong encryption & TLS'},
+  {id:'a3',title:'A03: Injection',desc:'Untrusted input interpreted as code (SQL, OS, etc).',prevention:'Use parameterized queries & validate input'},
+  {id:'a4',title:'A04: Insecure Design',desc:'Security design issues in architecture.',prevention:'Threat modeling & secure design practices'},
+  {id:'a5',title:'A05: Security Misconfiguration',desc:'Default or wrong configurations.',prevention:'Harden configurations & remove defaults'},
+  {id:'a6',title:'A06: Vulnerable & Outdated Components',desc:'Using old libs or frameworks.',prevention:'Keep dependencies updated & monitor CVEs'},
+  {id:'a7',title:'A07: Identification & Authentication Failures',desc:'Weak auth systems.',prevention:'Use MFA & protect credentials'},
+  {id:'a8',title:'A08: Software & Data Integrity Failures',desc:'Tampering with code or data.',prevention:'Use code signing & integrity checks'},
+  {id:'a9',title:'A09: Security Logging & Monitoring Failures',desc:'No detection of attacks.',prevention:'Enable logging & monitoring with alerts'},
+  {id:'a10',title:'A10: Server-Side Request Forgery (SSRF)',desc:'Server fetches unintended resources.',prevention:'Validate & whitelist URLs'}
+];
+
+/* ---------- Quiz: 8 questions ---------- */
+const quizData = [
+  {q:'Which of the following is a phishing attempt?', opts:['Using VPN','Email asking for OTP','Installing updates','Strong password'], ans:1},
+  {q:'What does 2FA stand for?', opts:['Two-Factor Authentication','Two-Files Access','Two-Factor Algorithm','Two-Faced Attack'], ans:0},
+  {q:'Which is NOT part of OWASP Top 10?', opts:['SQL Injection','XSS','Phishing','Broken Authentication'], ans:2},
+  {q:'National Cybercrime Helpline number in India?', opts:['112','1930','100','1800-209-3000'], ans:1},
+  {q:'Safest way to create a strong password?', opts:['Use your name','123456','Mix letters, numbers & symbols','only lowercase'], ans:2},
+  {q:'Which protocol is secure for websites?', opts:['HTTP','HTTPS','FTP','Telnet'], ans:1},
+  {q:'What should you never share online?', opts:['Email','Phone number','Bank OTP/password','Public profile'], ans:2},
+  {q:'What is ransomware?', opts:['Software update','Malware that demands money','Antivirus program','Firewall rule'], ans:1}
+];
+
+/* ---------- Prevention tips ---------- */
+const tips = [
+  "Use long, unique passwords — use a password manager.",
+  "Enable Two-Factor Authentication (2FA) where possible.",
+  "Keep OS, apps and antivirus updated.",
+  "Be cautious before clicking links or opening attachments.",
+  "Avoid public Wi-Fi for sensitive tasks; use VPN if needed.",
+  "Backup important data regularly (offline/cloud).",
+  "Use reputable antivirus and scan regularly.",
+  "Educate yourself — awareness reduces risk."
+];
+
+/* ---------- Elements ---------- */
+const attackListEl = document.getElementById('attackList');
+const searchEl = document.getElementById('search');
+const clearSearch = document.getElementById('clearSearch');
+const titleEl = document.getElementById('title');
+const howEl = document.getElementById('how');
+const riskEl = document.getElementById('risk');
+const preventList = document.getElementById('preventList');
+const exampleEl = document.getElementById('example');
+const simulateBtn = document.getElementById('simulate');
+const simulationEl = document.getElementById('simulation');
+const saveNoteBtn = document.getElementById('saveNote');
+const notesArea = document.getElementById('notesArea');
+const preventionTipsEl = document.getElementById('preventionTips');
+const owaspListEl = document.getElementById('owaspList');
+const owaspDetail = document.getElementById('owaspDetail');
+const openQuizBtn = document.getElementById('openQuiz');
+const quizCard = document.getElementById('quizCard');
+const quizQuestionEl = document.getElementById('quiz-question');
+const quizOptionsEl = document.getElementById('quiz-options');
+const closeQuizBtn = document.getElementById('closeQuiz');
+const resultFill = document.getElementById('resultFill');
+const scoreText = document.getElementById('scoreText');
+const helpInput = document.getElementById('helpInput');
+const submitHelp = document.getElementById('submitHelp');
+const helpList = document.getElementById('helpList');
+const reportNow = document.getElementById('reportNow'); // may be undefined in some layouts
+const themeBtn = document.getElementById('themeBtn');
+const feedbackBtn = document.getElementById('feedbackBtn');
+
+/* ---------- Storage ---------- */
+let notes = JSON.parse(localStorage.getItem('notes')||'[]');
+let helpData = JSON.parse(localStorage.getItem('helpData')||'[]');
+let feedbacks = JSON.parse(localStorage.getItem('feedbacks')||'[]');
+
+/* ---------- Render attacks list ---------- */
+function renderAttackList(filter=''){
+  attackListEl.innerHTML = '';
+  attacks.filter(a=>a.name.toLowerCase().includes(filter)).forEach(a=>{
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.dataset.id = a.id;
+    d.textContent = a.name;
+    d.addEventListener('click', ()=> showAttack(a.id));
+    attackListEl.appendChild(d);
+  });
+}
+
+/* ---------- Show attack details ---------- */
+function showAttack(id){
+  const a = attacks.find(x=>x.id===id);
+  if(!a) return;
+  titleEl.textContent = a.name;
+  howEl.textContent = a.how;
+  riskEl.innerHTML = `<span class="badge ${a.risk==='High'?'risk-high':a.risk==='Medium'?'risk-med':'risk-low'}">${a.risk}</span>`;
+  preventList.innerHTML = '';
+  a.prevention.forEach(p=>{
+    const li = document.createElement('li'); li.textContent = p; preventList.appendChild(li);
+  });
+  exampleEl.textContent = a.example;
+  simulationEl.style.display = 'none';
+  highlightSelected(id);
+}
+
+/* highlight selected attack */
+function highlightSelected(id){
+  document.querySelectorAll('#attackList .item').forEach(el=>{
+    el.classList.toggle('selected', el.dataset.id===id);
+  });
+}
+
+/* ---------- Prevention tips render ---------- */
+function renderPreventionTips(){
+  preventionTipsEl.innerHTML = '';
+  tips.forEach(t=>{
+    const d = document.createElement('div'); d.className='tip'; d.textContent = t;
+    preventionTipsEl.appendChild(d);
+  });
+}
+
+/* ---------- OWASP render ---------- */
+function renderOwasp(){
+  owaspListEl.innerHTML = '';
+  owasp.forEach(o=>{
+    const d = document.createElement('div'); d.className='owasp-item'; d.textContent = o.title;
+    d.addEventListener('click', ()=> {
+      owaspDetail.innerHTML = `<b>${o.title}</b><p style="margin-top:6px;color:var(--muted)">${o.desc}</p><p style="margin-top:6px"><b>Prevention:</b> ${o.prevention}</p>`;
+    });
+    owaspListEl.appendChild(d);
+  });
+}
+
+/* ---------- Notes ---------- */
+function renderNotes(){
+  notesArea.innerHTML = '';
+  if(!notes.length){ notesArea.textContent = 'No notes saved'; return; }
+  notes.forEach(n=>{
+    const d = document.createElement('div'); d.className='helpItem';
+    d.textContent = `${new Date(n.ts).toLocaleString()} — ${n.title} [Risk: ${n.risk}]`;
+    notesArea.appendChild(d);
+  });
+}
+
+/* ---------- Help ---------- */
+function renderHelp(){
+  helpList.innerHTML = '';
+  if(!helpData.length){ helpList.textContent = 'No questions yet'; return; }
+  helpData.forEach((q,i)=>{
+    const d = document.createElement('div'); d.className = 'helpItem ' + (q.response?'answered':'unanswered');
+    d.innerHTML = `<b>Q${i+1}:</b> ${q.text}<br>${q.response?'<b>Response:</b> '+q.response:''}`;
+    d.addEventListener('click', ()=> {
+      if(!q.response){
+        const r = prompt('Add response for this question:');
+        if(r){ q.response = r; localStorage.setItem('helpData', JSON.stringify(helpData)); renderHelp(); }
+      }
+    });
+    helpList.appendChild(d);
+  });
+}
+
+/* ---------- Quiz engine (8 questions) ---------- */
+let currentQ = 0;
+let score = 0;
+
+function openQuiz(){
+  quizCard.style.display = 'block';
+  currentQ = 0;
+  score = 0;
+  resultFill.style.width = '0%';
+  scoreText.textContent = '';
+  loadQuizQuestion();
+}
+
+function loadQuizQuestion(){
+  const q = quizData[currentQ];
+  quizQuestionEl.textContent = `Q${currentQ+1}. ${q.q}`;
+  quizOptionsEl.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'small';
+    btn.style.display = 'block';
+    btn.style.width = '100%';
+    btn.style.margin = '6px 0';
+    btn.textContent = opt;
+    btn.onclick = () => handleAnswer(i);
+    quizOptionsEl.appendChild(btn);
+  });
+}
+
+function handleAnswer(choice){
+  const q = quizData[currentQ];
+  if(choice === q.ans) score++;
+  currentQ++;
+  if(currentQ < quizData.length) {
+    loadQuizQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+function finishQuiz(){
+  quizQuestionEl.textContent = 'Quiz Completed!';
+  quizOptionsEl.innerHTML = '';
+  const pct = Math.round((score/quizData.length)*100);
+  resultFill.style.width = pct + '%';
+  scoreText.textContent = `✅ Your Score: ${score}/${quizData.length} (${pct}%)`;
+}
+
+/* ---------- Events ---------- */
+searchEl.addEventListener('input', e => renderAttackList(e.target.value.toLowerCase()));
+clearSearch.addEventListener('click', ()=> { searchEl.value=''; renderAttackList(''); });
+simulateBtn.addEventListener('click', ()=>{
+  if(titleEl.textContent === 'Select an attack'){ alert('Select an attack first'); return; }
+  simulationEl.style.display = 'block';
+  simulationEl.innerHTML = `<b>Safe simulation:</b> Visual demo for <i>${titleEl.textContent}</i>. (No real attack performed)`;
+});
+saveNoteBtn.addEventListener('click', ()=>{
+  if(titleEl.textContent === 'Select an attack'){ alert('Select an attack first'); return; }
+  const a = attacks.find(x=>x.name === titleEl.textContent);
+  notes.unshift({title:titleEl.textContent, ts:Date.now(), risk: a ? a.risk : 'N/A'});
+  if(notes.length>50) notes.pop();
+  localStorage.setItem('notes', JSON.stringify(notes));
+  renderNotes();
+  alert('Note saved');
+});
+openQuizBtn.addEventListener('click', openQuiz);
+closeQuizBtn.addEventListener('click', ()=> { quizCard.style.display='none'; resultFill.style.width='0%'; scoreText.textContent=''; });
+submitHelp.addEventListener('click', ()=>{
+  const txt = helpInput.value.trim();
+  if(!txt){ alert('Enter a question'); return; }
+  helpData.unshift({text:txt, response: ''});
+  if(helpData.length>50) helpData.pop();
+  localStorage.setItem('helpData', JSON.stringify(helpData));
+  helpInput.value = '';
+  renderHelp();
+});
+document.getElementById('reportNow')?.addEventListener('click', ()=> window.open('https://cybercrime.gov.in/', '_blank'));
+
+themeBtn.addEventListener('click', ()=>{
+  document.body.classList.toggle('dark');
+  themeBtn.textContent = document.body.classList.contains('dark') ? 'Light' : 'Dark';
+});
+feedbackBtn.addEventListener('click', ()=>{
+  const fb = prompt('Enter your feedback:');
+  if(fb){ feedbacks.unshift({text:fb, ts:Date.now()}); if(feedbacks.length>50) feedbacks.pop(); localStorage.setItem('feedbacks', JSON.stringify(feedbacks)); alert('Feedback saved'); }
+});
+
+/* ---------- Init render ---------- */
+renderAttackList();
+renderPreventionTips();
+renderOwasp();
+renderNotes();
+renderHelp();
+/* auto-open first attack for UX */
+if(attacks.length) showAttack(attacks[0].id);
+</script>
+</body>
+</html>
